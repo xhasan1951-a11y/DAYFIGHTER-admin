@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-firestore-compat.js"></script>
+    <style>
+        body { background: #f3f4f6; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+        /* Navbar */
+        .navbar { background: #6366f1; color: white; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .nav-title { font-size: 18px; font-weight: bold; }
+        .back-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 15px; border-radius: 20px; cursor: pointer; display: none; font-size: 14px; }
+        
+        /* Dashboard Grid */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; }
+        .dash-card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.2s; border-bottom: 4px solid transparent; position: relative; }
+        .dash-card:active { transform: scale(0.98); }
+        .dash-icon { font-size: 30px; margin-bottom: 10px; display: block; }
+        .dash-count { background: #ef4444; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; position: absolute; top: 15px; right: 15px; }
+        
+        /* Pages */
+        .page { display: none; animation: fadeIn 0.3s; padding-bottom: 50px; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Components */
+        .panel { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        input, textarea { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        .btn { padding: 10px 15px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; }
+        
+        .bg-blue { background: #2563eb; }
+        .bg-green { background: #059669; }
+        .bg-red { background: #dc2626; }
+        .bg-orange { background: #d97706; }
+        .bg-pink { background: #ec4899; }
+
+        /* Lists */
+        .list-item { background: #fff; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .msg-box { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #2563eb; }
+        
+        /* User Info & History */
+        .user-info-box { background: #eff6ff; padding: 15px; border-radius: 10px; border: 1px solid #bfdbfe; display: none; margin-top: 15px; }
+        
+        .history-container { max-height: 200px; overflow-y: auto; margin-top: 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; padding: 5px; }
+        .hist-item { display: flex; justify-content: space-between; align-items: center; background: #fafafa; padding: 8px; margin-bottom: 5px; border-radius: 5px; font-size: 13px; border-left: 3px solid #ec4899; }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <div class="navbar">
+        <button class="back-btn" id="backBtn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back</button>
+        <span class="nav-title" id="pageTitle">Dashboard</span>
+        <span style="font-size:12px;">Admin</span>
+    </div>
+
+    <div class="container">
+        
+        <!-- MAIN DASHBOARD -->
+        <div id="page-home" class="page active">
+            <div class="dashboard-grid">
+                <div class="dash-card" style="border-color: #2563eb;" onclick="openPage('page-user', 'User Control')">
+                    <i class="fas fa-user-shield dash-icon" style="color: #2563eb;"></i>
+                    <b>ইউজার কন্ট্রোল</b><br><small id="total-users">0 Users</small>
+                </div>
+                <div class="dash-card" style="border-color: #ec4899;" onclick="openPage('page-gmail', 'Gmail Requests')">
+                    <span class="dash-count" id="badge-gmail">0</span>
+                    <i class="fas fa-envelope dash-icon" style="color: #ec4899;"></i>
+                    <b>জিমেইল রিকুয়েস্ট</b>
+                </div>
+                <div class="dash-card" style="border-color: #10b981;" onclick="openPage('page-withdraw', 'Withdrawals')">
+                    <span class="dash-count" id="badge-withdraw">0</span>
+                    <i class="fas fa-money-bill-wave dash-icon" style="color: #10b981;"></i>
+                    <b>উত্তোলন</b>
+                </div>
+                <div class="dash-card" style="border-color: #8b5cf6;" onclick="openPage('page-inbox', 'User Messages')">
+                    <i class="fas fa-comment-dots dash-icon" style="color: #8b5cf6;"></i>
+                    <b>ইউজার মেসেজ</b>
+                </div>
+                <div class="dash-card" style="border-color: #f97316;" onclick="openPage('page-notice', 'Manage Notices')">
+                    <i class="fas fa-bullhorn dash-icon" style="color: #f97316;"></i>
+                    <b>পাবলিক নোটিশ</b>
+                </div>
+                <div class="dash-card" style="border-color: #64748b;" onclick="openPage('page-settings', 'App Settings')">
+                    <i class="fas fa-cogs dash-icon" style="color: #64748b;"></i>
+                    <b>সেটিংস</b>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 1: USER CONTROL (With Fixed History) -->
+        <div id="page-user" class="page">
+            <div class="panel">
+                <div class="form-row">
+                    <input type="text" id="search-email" placeholder="ইউজারের ইমেইল লিখুন...">
+                    <button class="btn bg-blue" onclick="searchUser()">খুঁজুন</button>
+                </div>
+
+                <div class="user-info-box" id="u-res">
+                    <h3><i class="fas fa-user"></i> <span id="u-email"></span></h3>
+                    <p>Balance: ৳<b id="u-bal"></b> | Status: <b id="u-status"></b></p>
+                    
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:15px 0;">
+                        <button class="btn bg-green" onclick="setStatus(true)">Active</button>
+                        <button class="btn bg-red" onclick="setStatus(false)">Inactive</button>
+                    </div>
+
+                    <div class="form-row">
+                        <input type="number" id="add-amount" placeholder="Amount">
+                        <button class="btn bg-blue" onclick="addMoney()">Add Money</button>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px dashed #ccc; margin: 15px 0;">
+                    
+                    <h4><i class="fas fa-paper-plane"></i> পার্সোনাল মেসেজ</h4>
+                    <div class="form-row">
+                        <input type="text" id="p-msg" placeholder="মেসেজ লিখুন...">
+                        <button class="btn bg-pink" onclick="sendMsg()">পাঠান</button>
+                    </div>
+
+                    <!-- Message History List -->
+                    <div style="margin-top:15px;">
+                        <small style="color:#666">পাঠানো মেসেজ হিস্টোরি:</small>
+                        <div id="sent-history-list" class="history-container">
+                            <p style="text-align:center; color:#999; font-size:13px;">সার্চ করার পর হিস্টোরি আসবে...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: GMAIL -->
+        <div id="page-gmail" class="page">
+            <div id="gmail-list">লোড হচ্ছে...</div>
+        </div>
+
+        <!-- PAGE 3: WITHDRAW -->
+        <div id="page-withdraw" class="page">
+            <div id="withdraw-list">লোড হচ্ছে...</div>
+        </div>
+
+        <!-- PAGE 4: INBOX -->
+        <div id="page-inbox" class="page">
+            <div id="user-msg-list">লোড হচ্ছে...</div>
+        </div>
+
+        <!-- PAGE 5: NOTICE -->
+        <div id="page-notice" class="page">
+            <div class="panel">
+                <input type="text" id="n-title" placeholder="শিরোনাম" style="width:100%; margin-bottom:10px;">
+                <textarea id="n-desc" rows="3" placeholder="বিস্তারিত..." style="width:100%; margin-bottom:10px;"></textarea>
+                <button class="btn bg-orange" style="width:100%;" onclick="addNotice()">নোটিশ পোস্ট করুন</button>
+            </div>
+            <div id="admin-notices">লোড হচ্ছে...</div>
+        </div>
+
+        <!-- PAGE 6: SETTINGS -->
+        <div id="page-settings" class="page">
+            <div class="panel">
+                <h3>পেমেন্ট লিমিট</h3>
+                <div class="form-row">
+                    <input type="number" id="min-in" placeholder="Min">
+                    <input type="number" id="max-in" placeholder="Max">
+                </div>
+                <h3>লিংক</h3>
+                <input type="text" id="act-link" placeholder="Account Activation Link" style="width:100%; margin-bottom:10px;">
+                <button class="btn bg-green" style="width:100%;" onclick="saveSettings()">সেভ করুন</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const firebaseConfig = {
+  apiKey: "AIzaSyBLiHS2WxG7JRutV3ex27kJ3QQklpINB7Y",
+  authDomain: "user-51db9.firebaseapp.com",
+  projectId: "user-51db9",
+  storageBucket: "user-51db9.firebasestorage.app",
+  messagingSenderId: "761301322480",
+  appId: "1:761301322480:web:94137bb0bfd44c8a55d035",
+  measurementId: "G-8JYBXDL87D"
+};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let targetUid = null, msgHistoryUnsub = null;
+
+        // --- NAVIGATION ---
+        function openPage(pageId, title) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            document.getElementById('pageTitle').innerText = title;
+            document.getElementById('backBtn').style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+        function goHome() {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-home').classList.add('active');
+            document.getElementById('pageTitle').innerText = "Dashboard";
+            document.getElementById('backBtn').style.display = 'none';
+        }
+
+        // --- REAL-TIME STATS ---
+        db.collection('users').onSnapshot(s => document.getElementById('total-users').innerText = s.size + " Users");
+        db.collection('gmail_sales').where('status','==','pending').onSnapshot(s => document.getElementById('badge-gmail').innerText = s.size);
+        db.collection('withdrawals').where('status','==','pending').onSnapshot(s => document.getElementById('badge-withdraw').innerText = s.size);
+
+        // --- 1. USER SEARCH & HISTORY (FIXED) ---
+        async function searchUser() {
+            const e = document.getElementById('search-email').value.trim();
+            const s = await db.collection('users').where('email','==',e).limit(1).get();
+            if(s.empty) {
+                document.getElementById('u-res').style.display = 'none'; 
+                if(msgHistoryUnsub) msgHistoryUnsub();
+                alert('User not found');
+            } else {
+                const d = s.docs[0].data(); targetUid = s.docs[0].id;
+                document.getElementById('u-email').innerText = d.email;
+                document.getElementById('u-bal').innerText = d.balance||0;
+                document.getElementById('u-status').innerText = d.isActive?'Active':'Inactive';
+                document.getElementById('u-res').style.display = 'block';
+                loadHistory(targetUid);
+            }
+        }
+
+        // FIX: Removed complex query to avoid Index Error. Filters in JS.
+        function loadHistory(uid) {
+            if(msgHistoryUnsub) msgHistoryUnsub();
+            // Only ordering by date, filtering 'personal' in JS to prevent errors
+            msgHistoryUnsub = db.collection('users').doc(uid).collection('notifications')
+                .orderBy('date', 'desc') 
+                .onSnapshot(snap => {
+                    const l = document.getElementById('sent-history-list'); 
+                    l.innerHTML = '';
+                    
+                    let count = 0;
+                    snap.forEach(doc => {
+                        const d = doc.data();
+                        // Filter here manually
+                        if (d.type === 'personal') {
+                            count++;
+                            l.innerHTML += `
+                            <div class="hist-item">
+                                <div>
+                                    <span>${d.message}</span><br>
+                                    <small style="color:#999;">${new Date(d.date?.seconds*1000).toLocaleString()}</small>
+                                </div>
+                                <button onclick="delMsg('${uid}','${doc.id}')" style="background:#ef4444; color:white; border:none; border-radius:4px; padding:3px 8px; cursor:pointer;">Del</button>
+                            </div>`;
+                        }
+                    });
+                    if(count === 0) l.innerHTML = '<p style="text-align:center; color:#999; font-size:12px;">কোনো মেসেজ নেই</p>';
+                });
+        }
+
+        function delMsg(uid, mid) {
+            if(confirm('Delete this message?')) db.collection('users').doc(uid).collection('notifications').doc(mid).delete();
+        }
+
+        // User Actions
+        async function setStatus(s) { if(targetUid) { await db.collection('users').doc(targetUid).update({isActive: s}); searchUser(); alert('Status updated'); }}
+        async function addMoney() { const a=parseFloat(document.getElementById('add-amount').value); if(a && targetUid) { await db.collection('users').doc(targetUid).update({balance: firebase.firestore.FieldValue.increment(a)}); searchUser(); alert('Money added'); document.getElementById('add-amount').value=''; }}
+        async function sendMsg() { const m=document.getElementById('p-msg').value; if(m && targetUid) { await db.collection('users').doc(targetUid).collection('notifications').add({message:m, date:new Date(), type:'personal'}); document.getElementById('p-msg').value=''; alert('Message sent!'); }}
+
+        // --- 2. LISTS ---
+        db.collection('gmail_sales').where('status','==','pending').onSnapshot(s => {
+            const l = document.getElementById('gmail-list'); l.innerHTML = '';
+            if(s.empty) l.innerHTML='<p style="text-align:center;color:#888">খালি</p>';
+            s.forEach(d => {
+                l.innerHTML += `
+                <div class="list-item">
+                    <div><b>${d.data().email}</b><br>Pass: ${d.data().password}<br><small>${d.data().userEmail}</small></div>
+                    <div>
+                        <button class="btn bg-green" style="padding:5px;" onclick="accGmail('${d.id}','${d.data().uid}')">✔</button>
+                        <button class="btn bg-red" style="padding:5px;" onclick="db.collection('gmail_sales').doc('${d.id}').update({status:'rejected'})">✘</button>
+                    </div>
+                </div>`;
+            });
+        });
+        async function accGmail(id, uid) { const p=prompt('দাম কত?'); if(p){ await db.collection('users').doc(uid).update({balance:firebase.firestore.FieldValue.increment(parseFloat(p))}); await db.collection('gmail_sales').doc(id).update({status:'approved', price:parseFloat(p)}); }}
+
+        db.collection('withdrawals').where('status','==','pending').onSnapshot(s => {
+            const l = document.getElementById('withdraw-list'); l.innerHTML = '';
+            if(s.empty) l.innerHTML='<p style="text-align:center;color:#888">খালি</p>';
+            s.forEach(d => {
+                l.innerHTML += `
+                <div class="list-item">
+                    <div><b>৳${d.data().amount}</b> via ${d.data().method}<br>${d.data().number}</div>
+                    <button class="btn bg-blue" onclick="db.collection('withdrawals').doc('${d.id}').update({status:'paid'})">Paid</button>
+                </div>`;
+            });
+        });
+
+        db.collection('messages').orderBy('date', 'desc').limit(20).onSnapshot(s => {
+            const l = document.getElementById('user-msg-list'); l.innerHTML = '';
+            s.forEach(d => l.innerHTML += `<div class="msg-box"><b>${d.data().email}</b><br>${d.data().message}</div>`);
+        });
+
+        // --- 3. NOTICE & SETTINGS ---
+        function addNotice() { const t=document.getElementById('n-title').value, d=document.getElementById('n-desc').value; if(t){ db.collection('notices').add({title:t, desc:d, date:new Date()}); document.getElementById('n-title').value=''; document.getElementById('n-desc').value=''; alert('Posted'); }}
+        db.collection('notices').orderBy('date','desc').onSnapshot(s => {
+            const l = document.getElementById('admin-notices'); l.innerHTML = '';
+            s.forEach(d => l.innerHTML += `<div class="list-item"><b>${d.data().title}</b> <button class="btn bg-red" style="padding:2px 8px; font-size:12px;" onclick="db.collection('notices').doc('${d.id}').delete()">Del</button></div>`);
+        });
+
+        db.collection('settings').doc('limits').get().then(d => { if(d.exists){ document.getElementById('min-in').value=d.data().min; document.getElementById('max-in').value=d.data().max; }});
+        db.collection('settings').doc('config').get().then(d => { if(d.exists) document.getElementById('act-link').value=d.data().activation_link; });
+        function saveSettings() { 
+            db.collection('settings').doc('limits').set({min: parseFloat(document.getElementById('min-in').value), max: parseFloat(document.getElementById('max-in').value)});
+            db.collection('settings').doc('config').set({activation_link: document.getElementById('act-link').value}, {merge:true});
+            alert('Saved');
+        }
+    </script>
+</body>
+</html>
